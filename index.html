@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modelo Financeiro Redde - Dashboard</title>
+<style>
+    :root {
+        --bg-color: #0b1120;
+        --card-bg: #1e293b;
+        --border-color: #334155;
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --accent-blue: #3b82f6;
+        --accent-hover: #2563eb;
+        --success: #10b981;
+        --warning: #f59e0b;
+        --danger: #ef4444;
+        --input-bg: #0f172a;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+
+    body {
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        padding: 2rem;
+        margin: 0;
+        line-height: 1.5;
+    }
+
+    h1, h2, h3 { margin-top: 0; font-weight: 600; }
+    h1 { font-size: 1.8rem; border-bottom: 2px solid var(--border-color); padding-bottom: 10px; margin-bottom: 24px; }
+    
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: 1fr 3fr;
+        gap: 20px;
+        align-items: start;
+    }
+
+    .card {
+        background-color: var(--card-bg);
+        padding: 20px;
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        margin-bottom: 20px;
+    }
+
+    .input-group { margin-bottom: 12px; }
+    .input-group label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px; }
+    
+    input {
+        width: 100%;
+        padding: 10px;
+        background-color: var(--input-bg);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        border-radius: 6px;
+        font-size: 0.95rem;
+        transition: border-color 0.2s;
+    }
+    input:focus { outline: none; border-color: var(--accent-blue); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* Tabela de Sócios Dinâmica */
+    .socios-header {
+        display: grid;
+        grid-template-columns: 2fr 1.5fr 1fr 1fr 1fr 1.5fr 40px;
+        gap: 10px;
+        padding: 10px;
+        background-color: var(--input-bg);
+        border-radius: 6px;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        font-weight: bold;
+        text-transform: uppercase;
+        margin-bottom: 10px;
+    }
+
+    .socio-row {
+        display: grid;
+        grid-template-columns: 2fr 1.5fr 1fr 1fr 1fr 1.5fr 40px;
+        gap: 10px;
+        margin-bottom: 10px;
+        align-items: center;
+    }
+
+    .btn {
+        padding: 10px 16px;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.2s;
+        width: 100%;
+    }
+    .btn-primary { background-color: var(--accent-blue); color: white; }
+    .btn-primary:hover { background-color: var(--accent-hover); }
+    .btn-success { background-color: var(--success); color: white; font-size: 1.1rem; padding: 14px; margin-top: 10px; }
+    .btn-success:hover { background-color: #059669; }
+    .btn-danger { background-color: transparent; color: var(--danger); border: 1px solid var(--danger); padding: 8px; display: flex; justify-content: center; align-items: center; }
+    .btn-danger:hover { background-color: var(--danger); color: white; }
+
+    table.result-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; }
+    table.result-table th, table.result-table td { border: 1px solid var(--border-color); padding: 12px; text-align: right; }
+    table.result-table th { background-color: var(--input-bg); color: var(--text-muted); font-weight: 600; }
+    table.result-table td:first-child, table.result-table th:first-child { text-align: left; }
+    .total-row { font-weight: bold; background-color: rgba(59, 130, 246, 0.1); }
+
+    .status-badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: bold; margin-top: 10px; }
+    .status-green { background-color: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .status-yellow { background-color: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .status-red { background-color: rgba(239, 68, 68, 0.2); color: #f87171; }
+
+    @media (max-width: 1024px) {
+        .dashboard-grid { grid-template-columns: 1fr; }
+        .socios-header, .socio-row { grid-template-columns: 1fr; gap: 5px; background: var(--input-bg); padding: 15px; border-radius: 8px; }
+        .socios-header { display: none; } /* Hide headers on mobile, rely on placeholders */
+    }
+</style>
+</head>
+<body>
+
+<h1> Modelo Financeiro Redde</h1>
+
+<div class="dashboard-grid">
+    <div class="sidebar">
+        <div class="card">
+            <h2> Parâmetros Base </h2>
+            <div class="input-group">
+                <label>Faturamento Bruto (R$)</label>
+                <input type="number" id="faturamento" value="0">
+            </div>
+            <div class="input-group">
+                <label>Custos Fixos SEM sócios (R$)</label>
+                <input type="number" id="custos" value="0">
+            </div>
+            <div class="grid-2">
+                <div class="input-group">
+                    <label>Saldo Caixa (R$)</label>
+                    <input type="number" id="caixaSaldo" value="0">
+                </div>
+                <div class="input-group">
+                    <label>Uso Max. Caixa (%)</label>
+                    <input type="number" id="caixaUsoPerc" value="30">
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2> Distribuição de Lucro (%)</h2>
+            <div class="grid-2">
+                <div class="input-group"><label>Caixa</label><input type="number" id="caixa" value = "30"></div>
+                <div class="input-group"><label>PLR ESoc</label><input type="number" id="bonus" value="40"></div>
+                <div class="input-group"><label>Equity</label><input type="number" id="equity" value="15"></div>
+                <div class="input-group"><label>PLR Geral</label><input type="number" id="plr" value="10"></div>
+                <div class="input-group"><label>Crédito & Oportunidades</label><input type="number" id="credito" value="5"></div>
+            </div>
+        </div>
+
+        <button class="btn btn-success" onclick="simular()">RODAR SIMULAÇÃO</button>
+    </div>
+
+    <div class="main-content">
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h2>Gestão de Sócios</h2>
+                <button class="btn btn-primary" style="width: auto;" onclick="adicionarSocio()">+ Novo Sócio</button>
+            </div>
+            
+            <div class="socios-header">
+                <div>Nome</div>
+                <div>Fixo Base (R$)</div>
+                <div>Aum. (%)</div>
+                <div>PLR ESoc (%)</div>
+                <div>Equity (%)</div>
+                <div>Vendas (R$)</div>
+                <div>Ação</div>
+            </div>
+
+            <div id="socios-container">
+                </div>
+
+            <div style="margin-top: 15px; text-align: right; font-size: 0.9rem;">
+                Total de PLR ESoc Distribuido: <strong id="totalBonusView">100.0%</strong>
+                <div id="alertaBonus"></div>
+            </div>
+        </div>
+
+        <div class="card" id="resultado-card" style="display: none;">
+            <h2> Resultado da Simulação</h2>
+            <div id="resultado-content"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Formatação de Moeda
+    const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    function fmt(v){ return BRL.format(Number(v||0)); }
+
+    // Estado Global (Substituindo inputs hardcoded)
+    let sociosData = [
+        { id: 1, name: "Moisés", fixo: "", aumento: "", bonusPerc: "", equity: "", venda: "" },
+        { id: 2, name: "Leonardo", fixo: "", aumento: "", bonusPerc: "", equity: "", venda: "" },
+        { id: 3, name: "Diógenes", fixo: "", aumento: "", bonusPerc: "", equity: "", venda: "" },
+        { id: 4, name: "Dandara", fixo: "", aumento: "", bonusPerc: "", equity: "", venda: "" },
+        { id: 5, name: "David", fixo: "", aumento: "", bonusPerc: "", equity: "", venda: "" }
+        
+    ];
+
+    function renderSocios() {
+        const container = document.getElementById('socios-container');
+        container.innerHTML = '';
+        
+        sociosData.forEach((socio, index) => {
+            const row = document.createElement('div');
+            row.className = 'socio-row';
+            row.innerHTML = `
+                <input type="text" placeholder="Nome" value="${socio.name}" onchange="updateSocio(${index}, 'name', this.value)">
+                <input type="number" placeholder="Fixo" value="${socio.fixo}" onchange="updateSocio(${index}, 'fixo', this.value)">
+                <input type="number" placeholder="Aumento %" value="${socio.aumento}" onchange="updateSocio(${index}, 'aumento', this.value)">
+                <input type="number" placeholder="PLR ESoc %" value="${socio.bonusPerc}" onchange="updateSocio(${index}, 'bonusPerc', this.value)">
+                <input type="number" placeholder="Equity %" value="${socio.equity}" onchange="updateSocio(${index}, 'equity', this.value)">
+                <input type="number" placeholder="Vendas R$" value="${socio.venda}" onchange="updateSocio(${index}, 'venda', this.value)">
+                <button class="btn btn-danger" onclick="removerSocio(${index})" title="Remover Sócio">-</button>
+            `;
+            container.appendChild(row);
+        });
+        validarBonus();
+    }
+
+    function updateSocio(index, field, value) {
+        if (field === 'name') {
+            sociosData[index][field] = value;
+        } else {
+            sociosData[index][field] = parseFloat(value) || 0;
+        }
+        if (field === 'bonusPerc') validarBonus();
+    }
+
+    function adicionarSocio() {
+        sociosData.push({ id: Date.now(), name: "Novo Sócio", fixo: "" , aumento: "", bonusPerc: "", equity: "", venda: "" });
+        renderSocios();
+    }
+
+    function removerSocio(index) {
+        sociosData.splice(index, 1);
+        renderSocios();
+    }
+
+    function validarBonus() {
+        let soma = sociosData.reduce((acc, socio) => acc + socio.bonusPerc, 0);
+        let elTotal = document.getElementById('totalBonusView');
+        let elAlert = document.getElementById('alertaBonus');
+        
+        elTotal.innerText = soma.toFixed(1) + '%';
+        
+        if (Math.abs(soma - 100) < 0.01) {
+            elTotal.style.color = 'var(--success)';
+            elAlert.innerHTML = "<span style='color:var(--success); font-size:0.85rem'>Configuração de bonus válida (100%)</span>";
+        } else {
+            elTotal.style.color = 'var(--warning)';
+            elAlert.innerHTML = `<span style='color:var(--warning); font-size:0.85rem'>A soma dos bonus diferente de 100%. Revise a distribuição.</span>`;
+        }
+    }
+
+    function simular() {
+        // Exibir card de resultado
+        document.getElementById('resultado-card').style.display = 'block';
+
+        // Capturar Parâmetros
+        let fat = parseFloat(document.getElementById('faturamento').value) || 0;
+        let custos = parseFloat(document.getElementById('custos').value) || 0;
+        let caixaSaldo = parseFloat(document.getElementById('caixaSaldo').value) || 0;
+        let caixaUsoPerc = (parseFloat(document.getElementById('caixaUsoPerc').value) || 0) / 100;
+
+        let lucro = fat - custos;
+
+        // Processar cálculos por sócio
+        let processados = sociosData.map(s => {
+            let fixoAjustado = s.fixo * (1 + (s.aumento / 100));
+            return {
+                name: s.name,
+                fixoNecessario: fixoAjustado,
+                bonusPerc: s.bonusPerc / 100,
+                eqPerc: s.equity / 100,
+                comissao: s.venda * 0.05
+            };
+        });
+
+        let totalFixos = processados.reduce((a, s) => a + s.fixoNecessario, 0);
+        let totalComissao = processados.reduce((a, s) => a + s.comissao, 0);
+        let necessario = totalFixos + totalComissao;
+
+        let sobraOperacional = Math.max(0, lucro);
+        let conseguePagarSemCaixa = sobraOperacional >= necessario;
+
+        let maxUsoCaixa = caixaSaldo * caixaUsoPerc;
+        let necessidadeExtra = Math.max(0, necessario - sobraOperacional);
+        let caixaUsado = Math.min(maxUsoCaixa, necessidadeExtra);
+
+        let disponivel = sobraOperacional + caixaUsado;
+
+        let fator = 1;
+        if(disponivel < necessario) { fator = disponivel / necessario; }
+
+        let liberarTotal = conseguePagarSemCaixa;
+        let liberarParcial = (!conseguePagarSemCaixa && caixaUsado < maxUsoCaixa);
+
+        let bonus = 0, equityTotal = 0, plr = 0, credito = 0, caixaGuardar = 0;
+
+        // Regras de Distribuição
+        let percCx = parseFloat(document.getElementById('caixa').value) / 100;
+        let percBonus = parseFloat(document.getElementById('bonus').value) / 100;
+        let percEq = parseFloat(document.getElementById('equity').value) / 100;
+        let percPlr = parseFloat(document.getElementById('plr').value) / 100;
+        let percCred = parseFloat(document.getElementById('credito').value) / 100;
+
+        if (liberarTotal) {
+            caixaGuardar = lucro * percCx;
+            bonus = lucro * percBonus;
+            equityTotal = lucro * percEq;
+            plr = lucro * percPlr;
+            credito = lucro * percCred;
+        } else if (liberarParcial) {
+            let proporcaoUso = caixaUsado / (caixaSaldo || 1);
+            let fatorReducao = 1 - proporcaoUso;
+
+            caixaGuardar = (lucro * percCx) * fatorReducao;
+            bonus = (lucro * percBonus) * fatorReducao;
+            equityTotal = (lucro * percEq) * fatorReducao;
+            plr = (lucro * percPlr) * fatorReducao;
+            credito = (lucro * percCred) * fatorReducao;
+        }
+
+        // Construir HTML do Resultado
+        let html = `
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; margin-bottom: 20px;">
+                <div>
+                    <div style="color:var(--text-muted); font-size:0.9rem">Lucro Bruto Operacional</div>
+                    <div style="font-size: 1.5rem; font-weight:bold; color:var(--text-main)">${fmt(lucro)}</div>
+                </div>
+                <div>
+                    <div style="color:var(--text-muted); font-size:0.9rem">Capital Necessário (Fixos+Comiss?es)</div>
+                    <div style="font-size: 1.5rem; font-weight:bold">${fmt(necessario)}</div>
+                </div>
+                <div>
+                    <div style="color:var(--text-muted); font-size:0.9rem">Caixa Utilizado</div>
+                    <div style="font-size: 1.5rem; font-weight:bold">${fmt(caixaUsado)} <small style="font-size:0.8rem; font-weight:normal">/ max ${fmt(maxUsoCaixa)}</small></div>
+                </div>
+            </div>
+            
+            <div style="background:var(--input-bg); padding: 15px; border-radius: 8px; margin-bottom: 20px; font-size: 0.9rem; border: 1px solid var(--border-color);">
+                <strong>Distribuição do Lucro:</strong> 
+                Caixa Retante: <span style="color:var(--success)">${fmt(caixaGuardar)}</span> | 
+                Pool PLR ESoc: <span style="color:var(--accent-blue)">${fmt(bonus)}</span> | 
+                Pool Equity: <span>${fmt(equityTotal)}</span> | 
+                PLR Geral: <span>${fmt(plr)}</span> | 
+                Crédito: <span>${fmt(credito)}</span>
+            </div>
+        `;
+
+        // Avisos de Saúde Financeira
+        if (liberarTotal) { 
+            html += `<div class="status-badge status-green"> Operação Saudável + Distribuição Normal Realizada</div>`; 
+        } else if (liberarParcial) { 
+            html += `<div class="status-badge status-yellow"> Uso de Reserva de Caixa + Distribuição Reduzida Ativada</div>`; 
+        } else { 
+            html += `<div class="status-badge status-red"> Déficit Operacional + Pagamentos Bloqueados / Reduzidos</div>`; 
+        }
+        
+        if (fator < 1) { 
+            html += `<div style="margin-top:5px; color:var(--warning); font-size:0.9rem">
+                         Atenção: Os pagamentos base (fixos/comiss?es) foram reajustados para ${(fator*100).toFixed(1)}% devido + falta de recursos.
+                     </div>`; 
+        }
+
+        // Tabela de Sócios
+        let somaFixo=0, somaCom=0, somaB=0, somaE=0, somaT=0;
+        
+        html += `
+        <table class="result-table">
+            <thead>
+                <tr>
+                    <th>Sócio / Entidade</th>
+                    <th>Base Ajustada</th>
+                    <th>Comissões</th>
+                    <th>PLR ESoc</th>
+                    <th>Equity</th>
+                    <th>Remuneração Total</th>
+                </tr>
+            </thead>
+            <tbody>
+        `;
+
+        processados.forEach(s => {
+            let calcFixo = s.fixoNecessario * fator;
+            let calcCom = s.comissao * fator;
+            let calcBonus = bonus * s.bonusPerc;
+            let calcEq = equityTotal * s.eqPerc;
+            let totalSocio = calcFixo + calcCom + calcBonus + calcEq;
+
+            somaFixo += calcFixo; somaCom += calcCom; somaB += calcBonus; somaE += calcEq; somaT += totalSocio;
+
+            html += `
+                <tr>
+                    <td><strong>${s.name}</strong></td>
+                    <td>${fmt(calcFixo)}</td>
+                    <td>${fmt(calcCom)}</td>
+                    <td>${fmt(calcBonus)}</td>
+                    <td>${fmt(calcEq)}</td>
+                    <td style="color:var(--accent-blue); font-weight:bold">${fmt(totalSocio)}</td>
+                </tr>
+            `;
+        });
+
+        html += `
+            <tr class="total-row">
+                <td>TOTAL DISTRIBUIDO</td>
+                <td>${fmt(somaFixo)}</td>
+                <td>${fmt(somaCom)}</td>
+                <td>${fmt(somaB)}</td>
+                <td>${fmt(somaE)}</td>
+                <td style="color:var(--success)">${fmt(somaT)}</td>
+            </tr>
+            </tbody>
+        </table>`;
+
+        document.getElementById('resultado-content').innerHTML = html;
+    }
+
+    // Inicialização da tela
+    window.onload = renderSocios;
+
+</script>
+</body>
+</html>
